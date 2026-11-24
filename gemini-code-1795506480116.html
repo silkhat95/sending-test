@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Web Push 管理ダッシュボード</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f9f9f9;
+            color: #333;
+        }
+        .card {
+            background: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h2 { margin-top: 0; color: #111; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 0.9em; }
+        input[type="text"], input[type="password"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1em;
+        }
+        textarea { height: 80px; resize: vertical; }
+        button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1em;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+        button:hover { background: #005bb5; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        #result {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 4px;
+            background: #eee;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        hr { border: 0; border-top: 1px solid #eee; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📢 通知配信ダッシュボード</h2>
+    
+    <div class="form-group">
+        <label>Worker URL</label>
+        <input type="text" id="worker-url" value="https://silkhat4177.tmk511next.workers.dev">
+    </div>
+
+    <div class="form-group">
+        <label>Admin Secret (設定したパスワード)</label>
+        <input type="password" id="admin-secret" placeholder="例: my-super-secret-password">
+    </div>
+
+    <hr>
+
+    <div class="form-group">
+        <label>通知タイトル</label>
+        <input type="text" id="title" value="新作モデル公開！">
+    </div>
+
+    <div class="form-group">
+        <label>通知本文</label>
+        <textarea id="body">新しい3D作品をアップロードしました。ぜひチェックしてください！</textarea>
+    </div>
+
+    <div class="form-group">
+        <label>クリック時の移動先 URL</label>
+        <input type="text" id="url" value="https://silkhat95.github.io/silkhat3d/">
+    </div>
+
+    <button id="send-btn" onclick="sendNotification()">一斉通知を送信する</button>
+
+    <div id="result" style="display: none;"></div>
+</div>
+
+<script>
+    async function sendNotification() {
+        const workerUrl = document.getElementById('worker-url').value.trim();
+        const secret = document.getElementById('admin-secret').value.trim();
+        const title = document.getElementById('title').value;
+        const body = document.getElementById('body').value;
+        const url = document.getElementById('url').value;
+        const resultDiv = document.getElementById('result');
+        const btn = document.getElementById('send-btn');
+
+        if (!workerUrl || !secret) {
+            alert('Worker URLとAdmin Secretを入力してください。');
+            return;
+        }
+
+        btn.disabled = true;
+        resultDiv.style.display = 'block';
+        resultDiv.textContent = '送信中...';
+
+        try {
+            const res = await fetch(`${workerUrl}/send`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${secret}`
+                },
+                body: JSON.stringify({ title, body, url })
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                resultDiv.textContent = `✅ 送信成功！\n- 成功数: ${data.sent}件\n- 無効で削除された購読: ${data.cleaned}件`;
+            } else {
+                resultDiv.textContent = `❌ エラー (${res.status}):\n${JSON.stringify(data, null, 2)}`;
+            }
+        } catch (err) {
+            resultDiv.textContent = `❌ 通信エラー: ${err.message}`;
+        } finally {
+            btn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
