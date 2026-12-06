@@ -120,10 +120,13 @@
                 },
                 body: JSON.stringify({ title, body, url })
             });
-
             const data = await res.json();
             if (res.ok) {
-                resultDiv.textContent = `✅ 送信成功！\n- 成功数: ${data.sent}件\n- 無効で削除された購読: ${data.cleaned}件`;
+                let msg = `✅ 送信完了！\n- 成功数: ${data.sent}件\n- 無効で削除された購読: ${data.cleaned}件`;
+                if (data.errors && data.errors.length > 0) {
+                    msg += `\n\n⚠️ 失敗詳細 (${data.errors.length}件):\n${JSON.stringify(data.errors, null, 2)}`;
+                }
+                resultDiv.textContent = msg;
             } else {
                 resultDiv.textContent = `❌ エラー (${res.status}):\n${JSON.stringify(data, null, 2)}`;
             }
@@ -134,6 +137,7 @@
         }
     }
 </script>
+
 
 </body>
 </html>
